@@ -2,7 +2,7 @@
 
 InvenAI adalah aplikasi full-stack ERP ringan untuk mengelola inventaris barang, master supplier, dan transaksi Purchase Order (PO) yang terintegrasi langsung dengan **AI Inventory Copilot** berbasis **Google Gemini Function Calling (Tool Calling)**.
 
-Proyek ini dibangun untuk mendemonstrasikan arsitektur modern yang memisahkan backend REST API (FastAPI + PostgreSQL) dan frontend SPA/SSR (Nuxt 4 + TypeScript + Tailwind CSS) dengan standar *production-ready*.
+Proyek ini dibangun untuk mendemonstrasikan arsitektur modern yang memisahkan backend REST API (FastAPI + PostgreSQL) dan frontend SPA/SSR (Nuxt 4 + TypeScript + Tailwind CSS) dengan lingkungan ter-containerisasi menggunakan **Docker Compose** agar mudah dijalankan dan konsisten di berbagai environment.
 
 ---
 
@@ -15,6 +15,7 @@ Proyek ini dibangun untuk mendemonstrasikan arsitektur modern yang memisahkan ba
 - **Purchase Orders (PO) & Auto Stock Update:** Pembuatan Purchase Order multi-item dinamis (`DRAFT`). Saat tombol **Terima Barang** ditekan, status berubah menjadi `RECEIVED` dan stok barang di PostgreSQL otomatis bertambah.
 - **AI Inventory Copilot (Gemini Tool Calling):** Panel chat *slide-over drawer* yang terhubung langsung ke database PostgreSQL. AI dapat memanggil *tools* secara otomatis (`get_all_items_stock`, `get_low_stock_items`, `get_suppliers`, `get_purchase_orders`) untuk menjawab pertanyaan berbasis data asli tanpa halusinasi.
 - **Clean Frontend Architecture:** Pemisahan layer API ke `services/`, definisi tipe data di `types/`, dan sistem notifikasi global menggunakan *reusable* `ToastNotification` composable.
+- **Dockerized Environment:** Seluruh layanan (PostgreSQL 16, FastAPI, dan Nuxt 4) berjalan dalam container terisolasi dengan *healthcheck* otomatis dan *hot-reload* untuk pengembangan lokal.
 
 ---
 
@@ -22,11 +23,12 @@ Proyek ini dibangun untuk mendemonstrasikan arsitektur modern yang memisahkan ba
 
 | Layer | Teknologi |
 | :--- | :--- |
-| **Backend** | Python, FastAPI, SQLAlchemy, PostgreSQL, Pydantic |
+| **Backend** | Python 3.12, FastAPI, SQLAlchemy, PostgreSQL 16, Pydantic |
 | **AI Integration** | Google GenAI SDK (`gemini-3.5-flash-lite` dengan Function Calling) |
 | **Auth / Security** | JWT (`python-jose`), Password Hashing (`passlib[bcrypt]`) |
 | **Frontend** | Nuxt 4, Vue 3, TypeScript, Tailwind CSS |
 | **Markdown & Sanitization** | `marked`, `dompurify` |
+| **Containerization** | Docker, Docker Compose (dengan *persistent volume* & *healthcheck*) |
 
 ---
 
@@ -42,17 +44,24 @@ inventory-ai-system/
 │   │   ├── main.py           # Routing & endpoint FastAPI
 │   │   ├── models.py         # Model tabel database (SQLAlchemy)
 │   │   └── schemas.py        # Validasi request/response (Pydantic)
-│   ├── .env                  # Konfigurasi lokal (tidak di-commit)
+│   ├── .dockerignore
+│   ├── .env.example          # Template konfigurasi backend
+│   ├── Dockerfile            # Build image backend FastAPI
 │   └── requirements.txt
 ├── frontend/
 │   ├── app/
-│   │   ├── components/       # AiAssistant.vue, ToastNotification.vue
+│   │   ├── components/       # AiAssistant.vue, toastNotification.vue
 │   │   ├── composables/      # useApi.ts, useToast.ts
 │   │   ├── layouts/          # default.vue (Sidebar + Topbar + AI Drawer)
 │   │   ├── middleware/       # auth.global.ts (Proteksi halaman)
-│   │   ├── pages/            # index, items, suppliers, purchase-orders, login
+│   │   ├── pages/            # index, items, suppliers, purchaseOrders, login
 │   │   ├── services/         # authService, itemService, supplierService, poService, aiService
 │   │   └── types/            # TypeScript interfaces
-│   ├── .env                  # Konfigurasi API Base lokal
-│   └── nuxt.config.ts
+│   ├── .dockerignore
+│   ├── .env.example          # Template konfigurasi frontend
+│   ├── Dockerfile            # Build image frontend Nuxt 4
+│   ├── nuxt.config.ts
+│   └── package.json
+├── .gitignore
+├── docker-compose.yml        # Orkestrasi db, backend, dan frontend
 └── README.md

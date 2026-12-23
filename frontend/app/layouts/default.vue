@@ -49,7 +49,7 @@
           <p class="capitalize">{{ user?.role || 'staff' }}</p>
         </div>
         <button @click="logout" class="text-rose-400 hover:text-rose-300 font-medium">
-          Keluar
+          Logout
         </button>
       </div>
     </aside>
@@ -87,13 +87,13 @@
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div>
             <h2 class="font-semibold text-slate-800">AI Inventory Copilot</h2>
-            <p class="text-xs text-slate-500">Terhubung langsung ke PostgreSQL</p>
+            <p class="text-xs text-slate-500">Connected directly to PostgreSQL</p>
           </div>
           <button
             @click="isAiOpen = false"
             class="text-slate-400 hover:text-slate-700 px-2 py-1 rounded text-sm font-medium"
           >
-            Tutup
+            Close
           </button>
         </div>
         <div class="flex-1 overflow-hidden p-4 flex flex-col">

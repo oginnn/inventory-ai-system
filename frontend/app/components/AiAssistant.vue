@@ -3,7 +3,7 @@
     <div ref="chatBox" class="flex-1 overflow-y-auto space-y-3 pr-1 mb-3">
       <div v-if="messages.length === 0" class="py-6 text-center space-y-4">
         <p class="text-sm text-slate-500">
-          Tanyakan kondisi stok, supplier, atau Purchase Order secara langsung:
+          Ask directly about stock levels, suppliers, or Purchase Orders:
         </p>
         <div class="flex flex-wrap gap-2 justify-center">
           <button
@@ -37,7 +37,7 @@
 
       <div v-if="loading" class="text-left">
         <span class="inline-block bg-slate-100 text-slate-500 text-xs px-3 py-1.5 rounded-full animate-pulse border border-slate-200">
-          Membaca database & menyusun jawaban...
+          Querying database & generating response...
         </span>
       </div>
     </div>
@@ -46,7 +46,7 @@
       <input
         v-model="input"
         type="text"
-        placeholder="Tanya soal stok, supplier, atau PO..."
+        placeholder="Ask about stock, suppliers, or POs..."
         class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
         :disabled="loading"
       />
@@ -55,7 +55,7 @@
         class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50 transition"
         :disabled="loading || !input.trim()"
       >
-        Kirim
+        Send
       </button>
     </form>
   </div>
@@ -73,9 +73,9 @@ const messages = ref<{ role: 'user' | 'ai'; text: string }[]>([])
 const chatBox = ref<HTMLElement | null>(null)
 
 const quickPrompts = [
-  'Daftar supplier terdaftar',
-  'Barang apa saja yang stoknya di bawah 10?',
-  'Ringkasan semua stok barang'
+  'List registered suppliers',
+  'Which items have stock below 10?',
+  'Summary of all item stock'
 ]
 
 const renderMarkdown = (text: string) => {
@@ -106,7 +106,7 @@ const sendQuestion = async () => {
   } catch {
     messages.value.push({
       role: 'ai',
-      text: 'Maaf, terjadi gangguan saat menghubungi server AI.'
+      text: 'Sorry, an error occurred while contacting the AI server.'
     })
   } finally {
     loading.value = false

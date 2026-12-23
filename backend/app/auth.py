@@ -9,8 +9,8 @@ from .database import get_db
 from . import models
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "secret-key-default")
-ALGORITHM = os.getenv("JWT_ALGORITHM")
-TOKEN_EXPIRED = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRED_MINUTES"))
+ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
+TOKEN_EXPIRED = int(os.getenv("JWT_ACCESS_TOKEN_EXPIRED_MINUTES", "60"))
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 bearer_scheme = HTTPBearer()
@@ -28,14 +28,14 @@ def create_access_token(data: dict) -> str:
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 def get_current_user(
-        credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
-        db: Session = Depends(get_db)
-    ) -> models.User:
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> models.User:
     token = credentials.credentials
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Token tidak valid atau sudah kadaluwarsa",
-        headers={"WWW-Authenticate": "Bearer"}
+        detail="Invalid or expired token",
+        headers={"WWW-Authenticate": "Bearer"},
     )
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])

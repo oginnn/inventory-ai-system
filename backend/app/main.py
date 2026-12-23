@@ -1,15 +1,14 @@
+from typing import List
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from typing import List
-
+from sqlalchemy.orm import Session
 from . import models, schemas
-from .database import engine, get_db
 from .ai_service import ask_inventory_ai
 from .auth import hash_password, verify_password, create_access_token, get_current_user
+from .database import engine, get_db
 
-# buat tabel otomatis di database
+# Automatically create database tables
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="AI Inventory & Procurement API")
@@ -19,7 +18,7 @@ app.add_middleware(
     allow_origins=["http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 # AUTHENTICATION (JWT)
@@ -27,13 +26,13 @@ app.add_middleware(
 def register(user_data: schemas.UserCreate, db: Session = Depends(get_db)):
     existing = db.query(models.User).filter(models.User.username == user_data.username).first()
     if existing:
-        raise HTTPException(status_code=400, detail="Username sudah digunakan")
+        raise HTTPException(status_code=400, detail="Username is already taken")
 
     new_user = models.User(
-        username = user_data.username,
-        full_name = user_data.full_name,
-        hashed_password = hash_password(user_data.password),
-        role="admin"
+        username=user_data.username,
+        full_name=user_data.full_name,
+        hashed_password=hash_password(user_data.password),
+        role="admin",
     )
     db.add(new_user)
     db.commit()
@@ -44,19 +43,20 @@ def register(user_data: schemas.UserCreate, db: Session = Depends(get_db)):
 def login(payload: schemas.UserLogin, db: Session = Depends(get_db)):
     user = db.query(models.User).filter(models.User.username == payload.username).first()
     if not user or not verify_password(payload.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Username atau password salah")
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+
     token = create_access_token(data={"sub": user.username})
     return {
         "access_token": token,
-        "user": user
+        "user": user,
     }
 
-# master supplier
+# MASTER SUPPLIER
 @app.post("/api/suppliers", response_model=schemas.SupplierResponse)
 def create_supplier(
     supplier: schemas.SupplierCreate,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
     db_supplier = models.Supplier(**supplier.model_dump())
     db.add(db_supplier)
@@ -66,21 +66,21 @@ def create_supplier(
         return db_supplier
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Kode supplier sudah digunakan!")
+        raise HTTPException(status_code=400, detail="Supplier code is already in use")
 
 @app.get("/api/suppliers", response_model=List[schemas.SupplierResponse])
 def get_suppliers(
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
     return db.query(models.Supplier).all()
 
-# master item
+# MASTER ITEM
 @app.post("/api/items", response_model=schemas.ItemResponse)
 def create_item(
     item: schemas.ItemCreate,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
     db_item = models.Item(**item.model_dump())
     db.add(db_item)
@@ -90,74 +90,79 @@ def create_item(
         return db_item
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=400, detail="SKU item sudah terdaftar!")
+        raise HTTPException(status_code=400, detail="Item SKU is already registered")
 
 @app.get("/api/items", response_model=List[schemas.ItemResponse])
 def get_items(
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
     return db.query(models.Item).all()
 
-# PO & STOK
+# PURCHASE ORDERS & STOCK
 @app.post("/api/purchase-orders")
 def create_po(
     po_data: schemas.POCreate,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
     new_po = models.PurchaseOrder(
         po_number=po_data.po_number,
         supplier_id=po_data.supplier_id,
-        status='DRAFT'
+        status="DRAFT",
     )
     db.add(new_po)
     db.flush()
 
     for item in po_data.items:
-        db.add(models.PurchaseOrderItem(
-            po_id=new_po.id,
-            item_id=item.item_id,
-            qty=item.qty
-        ))
+        db.add(
+            models.PurchaseOrderItem(
+                po_id=new_po.id,
+                item_id=item.item_id,
+                qty=item.qty,
+            )
+        )
 
     try:
         db.commit()
         return {
-            "message": "PO berhasil dibuat",
-            "po_id": new_po.id
+            "message": "Purchase Order created successfully",
+            "po_id": new_po.id,
         }
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Nomor PO duplikat atau data tidak valid")
+        raise HTTPException(status_code=400, detail="Duplicate PO number or invalid data")
 
 @app.post("/api/purchase-orders/{po_id}/receive")
 def receive_po(
     po_id: int,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
     po = db.query(models.PurchaseOrder).filter(models.PurchaseOrder.id == po_id).first()
     if not po:
-        raise HTTPException(status_code=404, detail="PO tidak ditemukan")
+        raise HTTPException(status_code=404, detail="Purchase Order not found")
 
     if po.status == "RECEIVED":
-        raise HTTPException(status_code=400, detail="PO ini sudah diterima sebelumnya")
+        raise HTTPException(status_code=400, detail="Purchase Order has already been received")
 
     for po_item in po.items:
         item = db.query(models.Item).filter(models.Item.id == po_item.item_id).first()
+        if not item:
+            db.rollback()
+            raise HTTPException(status_code=404, detail=f"Item ID {po_item.item_id} not found")
         item.current_stock += po_item.qty
 
     po.status = "RECEIVED"
     db.commit()
     return {
-        "message": f"PO {po.po_number} berhasil diterima dan stok diperbarui"
+        "message": f"PO {po.po_number} received successfully and stock updated",
     }
 
 @app.get("/api/purchase-orders")
 def get_purchase_orders(
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
     pos = db.query(models.PurchaseOrder).order_by(models.PurchaseOrder.id.desc()).all()
     return [
@@ -171,27 +176,26 @@ def get_purchase_orders(
                 {
                     "sku": item.item.sku if item.item else "-",
                     "name": item.item.name if item.item else "-",
-                    "qty": item.qty
+                    "qty": item.qty,
                 }
                 for item in po.items
-            ]
+            ],
         }
         for po in pos
     ]
 
-# AI Assistant endpoint
+# AI ASSISTANT ENDPOINT
 @app.post("/api/ai/ask")
 def ask_ai(
     payload: schemas.AIQuestionRequest,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(get_current_user),
 ):
     try:
         answer = ask_inventory_ai(payload.question, db)
         return {
             "question": payload.question,
-            "answer": answer
+            "answer": answer,
         }
-
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Gagal memproses AI: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to process AI request: {str(e)}")

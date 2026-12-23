@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import List, Optional
 
 # AUTH / JWT
@@ -12,12 +12,12 @@ class UserLogin(BaseModel):
     password: str
 
 class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     username: str
     full_name: str
     role: str
-    class Config:
-        from_attributes = True
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -31,21 +31,21 @@ class SupplierCreate(BaseModel):
     phone: Optional[str] = None
 
 class SupplierResponse(SupplierCreate):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
-    class Config:
-        from_attributes = True
 
 # ITEM
 class ItemCreate(BaseModel):
     sku: str
     name: str
-    unit: str = 'Pcs'
+    unit: str = "Pcs"
 
 class ItemResponse(ItemCreate):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     current_stock: int
-    class Config:
-        from_attributes = True
 
 # PO
 class POItemCreate(BaseModel):

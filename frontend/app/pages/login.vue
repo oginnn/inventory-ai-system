@@ -7,13 +7,13 @@
         </div>
         <div>
           <h1 class="text-xl font-bold text-slate-900">InvenAI System</h1>
-          <p class="text-xs text-slate-500">Masuk untuk mengelola inventaris & PO</p>
+          <p class="text-xs text-slate-500">Sign in to manage inventory & POs</p>
         </div>
       </div>
 
       <form @submit.prevent="handleSubmit" class="space-y-4">
         <div v-if="isRegister">
-          <label class="block text-xs font-medium text-slate-700 mb-1">Nama Lengkap</label>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
           <input v-model="form.full_name" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
         </div>
         <div>
@@ -34,14 +34,14 @@
           :disabled="loading"
           class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm transition disabled:opacity-50"
         >
-          {{ loading ? 'Memproses...' : isRegister ? 'Daftar Akun' : 'Masuk' }}
+          {{ loading ? 'Processing...' : isRegister ? 'Register Account' : 'Sign In' }}
         </button>
       </form>
 
       <p class="text-center text-xs text-slate-500 mt-5">
-        {{ isRegister ? 'Sudah punya akun?' : 'Belum punya akun?' }}
+        {{ isRegister ? 'Already have an account?' : "Don't have an account?" }}
         <button @click="isRegister = !isRegister; errorMsg = ''" class="text-indigo-600 font-semibold hover:underline">
-          {{ isRegister ? 'Masuk di sini' : 'Daftar sekarang' }}
+          {{ isRegister ? 'Sign in here' : 'Register now' }}
         </button>
       </p>
     </div>
@@ -77,7 +77,7 @@ const handleSubmit = async () => {
     user.value = res.user
     navigateTo('/')
   } catch (err: any) {
-    errorMsg.value = err.data?.detail || 'Terjadi kesalahan autentikasi'
+    errorMsg.value = err.data?.detail || 'An authentication error occurred'
   } finally {
     loading.value = false
   }
